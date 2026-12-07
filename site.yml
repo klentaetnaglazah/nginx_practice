@@ -10,6 +10,19 @@
     nginx_port: 8080
 
   tasks:
+    - name: Установить Nginx (Debian/Ubuntu)
+      ansible.builtin.apt:
+        name: nginx
+        state: present
+        update_cache: true
+      when: ansible_os_family == "Debian"
+
+    - name: Установить Nginx (RHEL/CentOS)
+      ansible.builtin.dnf:
+        name: nginx
+        state: present
+      when: ansible_os_family == "RedHat"
+
     - name: Создать каталог сайта
       ansible.builtin.file:
         path: "{{ root_dir }}"
@@ -18,7 +31,7 @@
 
     - name: Сформировать HTML-страницу сайта
       ansible.builtin.template:
-        src: index.html.j2
+        src: templates/index.html.j2
         dest: "{{ root_dir }}/index.html"
         mode: "0644"
 
@@ -30,9 +43,22 @@
 
     - name: Сформировать конфигурацию сайта Nginx
       ansible.builtin.template:
-        src: nginx_site.conf.j2
+        src: templates/nginx_site.conf.j2
         dest: /etc/nginx/conf.d/mysite.conf
         mode: "0644"
+
+    - name: Обеспечить подключение conf.d в главном конфиге Nginx
+      ansible.builtin.lineinfile:
+        path: /etc/nginx/nginx.conf
+        insertafter: '^http \{'
+        line: "        include /etc/nginx/conf.d/*.conf;"
+        state: present
+
+    - name: Запустить и включить Nginx
+      ansible.builtin.systemd:
+        name: nginx
+        state: started
+        enabled: true
 
     - name: Перечитать конфигурацию Nginx
       ansible.builtin.command: nginx -s reload
