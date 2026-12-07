@@ -1,0 +1,39 @@
+---
+- name: Настраиваемый сайт на Nginx
+  hosts: localhost
+  connection: local
+  become: true
+
+  vars:
+    app_name: "MySite"
+    root_dir: "/usr/share/nginx/html/mysite"
+    nginx_port: 8080
+
+  tasks:
+    - name: Создать каталог сайта
+      ansible.builtin.file:
+        path: "{{ root_dir }}"
+        state: directory
+        mode: "0755"
+
+    - name: Сформировать HTML-страницу сайта
+      ansible.builtin.template:
+        src: index.html.j2
+        dest: "{{ root_dir }}/index.html"
+        mode: "0644"
+
+    - name: Убедиться, что каталог conf.d существует
+      ansible.builtin.file:
+        path: /etc/nginx/conf.d
+        state: directory
+        mode: "0755"
+
+    - name: Сформировать конфигурацию сайта Nginx
+      ansible.builtin.template:
+        src: nginx_site.conf.j2
+        dest: /etc/nginx/conf.d/mysite.conf
+        mode: "0644"
+
+    - name: Перечитать конфигурацию Nginx
+      ansible.builtin.command: nginx -s reload
+      changed_when: true
